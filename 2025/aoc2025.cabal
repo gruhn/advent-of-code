@@ -62,3 +62,7 @@ executable day08
 executable day11
     import:  config
     main-is: Day11.hs
+
+executable day12
+    import:  config
+    main-is: Day12.hs
