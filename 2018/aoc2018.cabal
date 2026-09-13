@@ -7,21 +7,21 @@ build-type:         Simple
 
 common config
   ghc-options: -Wall -Wno-unused-do-bind -Wno-type-defaults
-  build-depends:    
+  build-depends:
       base
     , megaparsec
     , containers
-    , unordered-containers        
+    , unordered-containers
     , transformers
     , QuickCheck
     , time
     , vector
     , comonad
   default-language: Haskell2010
-  other-modules: 
+  other-modules:
     ParseUtils
     Zipper
-  default-extensions: 
+  default-extensions:
     LambdaCase
     ScopedTypeVariables
     TupleSections
@@ -64,6 +64,10 @@ executable day11
 executable day12
   import:  config
   main-is: Day12.hs
+
+executable day14
+  import:  config
+  main-is: Day14.hs
 
 executable day25
   import:  config
