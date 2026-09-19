@@ -6,3 +6,4 @@ app/build
 lean-toolchain
 build
 .direnv
+_build
