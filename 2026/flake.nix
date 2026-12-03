@@ -15,6 +15,9 @@
         devShells.default = pkgs.mkShell {
           buildInputs = with pkgs; [
             duckdb
+
+            erlang-language-platform
+            beam29Packages.erlang
           ];
         };
       }
