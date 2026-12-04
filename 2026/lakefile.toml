@@ -1,0 +1,13 @@
+name = "day04"
+version = "0.1.0"
+defaultTargets = ["day04"]
+
+[[lean_exe]]
+name = "day04"
+root = "day04"
+srcDir = "src"
+
+[[require]]
+name = "batteries"
+scope = "leanprover-community"
+rev = "v4.35.0"

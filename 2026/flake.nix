@@ -26,6 +26,8 @@
             erlang-language-platform
             rust-analyzer
             cargo
+            leanPackages.batteries
+            leanPackages.lean4
           ];
         };
 
@@ -35,7 +37,7 @@
             runtimeInputs = [
               pkgs.duckdb
             ];
-            script = "cat day01.sql | duckdb";
+            script = "time duckdb < ./src/day01.sql";
           };
 
           day02 = mkApp {
@@ -43,7 +45,7 @@
             runtimeInputs = [
               pkgs.beam29Packages.erlang
             ];
-            script = "erl -noshell -s day02 main -s init stop";
+            script = "time erl -noshell -pa src -s day02 main -s init stop";
           };
 
           day03 = mkApp {
@@ -51,7 +53,16 @@
             runtimeInputs = [
               pkgs.rustc
             ];
-            script = "rustc day03.rs && ./day03";
+            script = "rustc src/day03.rs && time ./src/day03";
+          };
+
+          day04 = mkApp {
+            name = "day04";
+            runtimeInputs = [
+              pkgs.leanPackages.batteries
+              pkgs.leanPackages.lean4
+            ];
+            script = "time lake exe day04";
           };
         };
       }

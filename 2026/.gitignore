@@ -2,3 +2,6 @@
 *.beam
 day03
 .log
+build
+*.dump
+.lake
