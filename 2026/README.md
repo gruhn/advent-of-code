@@ -1,2 +1,0 @@
-- day 1: `cat day01.sql | duckdb`
-- day 2: `erl -noshell -s day02 main -s init stop`

@@ -1,2 +1,4 @@
 .direnv
 *.beam
+day03
+.log
