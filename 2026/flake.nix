@@ -28,6 +28,7 @@
             cargo
             leanPackages.batteries
             leanPackages.lean4
+            racket
           ];
         };
 
@@ -64,6 +65,15 @@
             ];
             script = "time lake exe day04";
           };
+
+          day05 = mkApp {
+            name = "day05";
+            runtimeInputs = [
+              pkgs.racket
+            ];
+            script = "time racket src/day05.rkt";
+          };
+
         };
       }
     );
