@@ -101,10 +101,15 @@ theorem toChunksPadded_fixpoint :
   simp [toChunksPadded]
   rw [dite_eq_left pre.1]
   unfold toChunksPadded.go
-  sorry
-  -- rw [splitAt_fixpoint chunkSize list pre.2]
-  -- rw [pre.2]
-  -- simp
+  split
+  . rename_i h
+    rw [splitAt_fixpoint chunkSize list pre.2] at h
+    rw [Prod.mk.injEq] at h
+    rw [pre.2, h.1]
+    simp
+  . rename_i contra
+    rw [splitAt_fixpoint chunkSize list pre.2] at contra
+    simp at contra
 
 def shortestPatternAux (colors : List Color) (size : Nat) (pre : size <= colors.length) : List Color :=
   let chunks := toChunksPadded Color.any size colors
@@ -128,10 +133,9 @@ def shortestPatternAux (colors : List Color) (size : Nat) (pre : size <= colors.
         rfl
       else by
         have sizeGtZero : 0 < size := by omega
-        -- have h1 : chunks = [colors] := toChunksPadded_fixpoint Color.any size colors (And.intro sizeGtZero sizeEqLen)
-        -- rw [h1]
-        -- simp [unifyAll]
-        sorry
+        have h1 : chunks = [colors] := toChunksPadded_fixpoint Color.any size colors (And.intro sizeGtZero sizeEqLen)
+        rw [h1]
+        simp [unifyAll]
     intro outputIsNone
     rw [outputIsSome] at outputIsNone
     contradiction
@@ -172,7 +176,6 @@ def main : IO Unit := do
 
 -------------------------------------------------------------------------------
 
--- TODO:
 -- theorem toChunksPadded_all_chunks_match_size :
 --   forall (pad : a) (chunkSize : Nat) (list : List a),
 --     let chunks := toChunksPadded pad chunkSize list
@@ -196,10 +199,47 @@ def isSolution (input : List Color) (output : List Color) : Bool :=
   else
     input.length == 0
 
-theorem shortestPattern_sound :
+theorem shortestPattern_correct :
   forall
     (input : List Color)
     (alternativeSolution : List Color)
     (altIsSol : isSolution input alternativeSolution),
   let output := shortestPattern input
-  isSolution input output /\ output.length <= alternativeSolution.length := sorry
+  isSolution input output /\ output.length <= alternativeSolution.length := by
+    intro input alternativeSolution altIsSol output
+    constructor
+
+    -- proof: isSolution input output
+    . subst output
+      unfold shortestPattern
+      cases h_input : input with
+      | nil =>
+          unfold isSolution
+          simp
+      | cons input_head input_tail =>
+          simp
+          induction input_tail with
+          | nil =>
+              unfold shortestPatternAux
+              simp
+              have h_toChunksPadded : toChunksPadded Color.any 1 [input_head] = [[input_head]] := by
+                apply toChunksPadded_fixpoint Color.any 1 [input_head]
+                simp
+              split
+              . rename_i contra
+                rw [h_toChunksPadded] at contra
+                unfold unifyAll at contra
+                contradiction
+              . rename_i output heq
+                rw [h_toChunksPadded] at heq
+                unfold unifyAll at heq
+                injection heq with heq
+                rw [<- heq]
+                simp [isSolution, repeatPattern, unify]
+                have unifyColor_eq : forall (c : Color), unifyColor c c = c := sorry
+                simp [unifyColor_eq, List.allSome, Option.isSome]
+          | cons x xs =>
+              sorry
+
+    -- proof: output.length <= alternativeSolution.length
+    . sorry
