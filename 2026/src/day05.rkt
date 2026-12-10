@@ -1,34 +1,5 @@
 #lang racket
 
-(struct button-bksp () #:transparent)
-(struct button-oct () #:transparent)
-(struct button-subst (x y) #:transparent)
-(struct button-div (x) #:transparent)
-(struct button-mul (x) #:transparent)
-(struct button-concat (x) #:transparent)
-
-(define (parse-input)
-  (map parse-button (string-split (file->string "input/05.txt")))
-)
-
-(define (parse-button str)
-  (match str
-    ["[bksp]" (button-bksp)]
-    ["[oct]" (button-oct)]
-    [(regexp #rx"^\\[([0-9]+)->([0-9]+)\\]$" (list _ x y)) (button-subst x y)]
-    [(regexp #rx"^\\[/([0-9]+)\\]$" (list _ x)) (button-div x)]
-    [(regexp #rx"^\\[\\*([0-9]+)\\]$" (list _ x)) (button-mul x)]
-    [(regexp #rx"^\\[([0-9]+)\\]$" (list _ x)) (button-concat x)]
-  )
-)
-
-(define (parse-number str)
-  (if (string=? str "")
-      0
-      (string->number str)
-  )
-)
-
 (define (to-digits num base)
   (cond
     [(= num 0) '()]
@@ -41,105 +12,122 @@
   )
 )
 
-(define (eval-bksp state)
-  (let ([len (string-length state)])
-    (if (<= len 1)
-        "0"
-        (substring state 0 (- len 1))
-    )
+(define (from-digits digits base)
+  (foldr
+    (lambda (digit acc) (+ digit (* acc base)))
+    0
+    digits
   )
 )
 
-(define (eval-oct state)
-  (apply string-append (reverse (map
-    number->string
-    (to-digits (parse-number state) 8)
-  )))
+(define (eval-bksp)
+  (lambda (state) (quotient state 10))
 )
 
-(define (eval-subst state x y)
-  (apply string-append (map
-    (lambda (digit) (if (string=? digit x) y digit))
-    (map string (string->list state))
+(define (eval-oct)
+  (lambda (state) (from-digits (to-digits state 8) 10))
+)
+
+(define (eval-subst digit_find digit_replace)
+  (lambda (state) (from-digits
+    (map
+      (lambda (digit_current) (if (= digit_current digit_find) digit_replace digit_current))
+      (match (to-digits state 10)
+        [(list) (list 0)]
+        [digits digits]
+      )
+    )
+    10
   ))
 )
 
-(define (eval-div state x)
-  (number->string
-    (quotient
-      (parse-number state)
-      (parse-number x)
-    )
+(define (eval-div x)
+  (lambda (state) (quotient state x))
+)
+
+(define (eval-mul x)
+  (lambda (state) (* state x))
+)
+
+(define (eval-concat x)
+  (lambda (state) (+ (* state 10) x))
+)
+
+
+(define (test actual expected)
+  (unless (= actual expected)
+    (error 'assert (string-append "expected " (number->string actual) " to be " (number->string expected)))
   )
 )
 
-(define (eval-mul state x)
-  (number->string
-    (*
-      (parse-number state)
-      (parse-number x)
-    )
-  )
-)
-
-(define (eval-concat state x)
-  (if (string=? state "0")
-      x
-      (string-append state x)
-  )
-)
-
-(define (eval-button button state)
-  (match button
-    [(button-bksp) (eval-bksp state)]
-    [(button-oct) (eval-oct state)]
-    [(button-subst x y) (eval-subst state x y)]
-    [(button-div x) (eval-div state x)]
-    [(button-mul x) (eval-mul state x)]
-    [(button-concat x) (eval-concat state x)]
-  )
-)
+(test ((eval-concat 1) 0) 1)
+(test ((eval-concat 3) 3) 33)
+(test ((eval-mul 11) 0) 0)
+(test ((eval-mul 11) 123) 1353)
+(test ((eval-div 7) 118) 16)
+(test ((eval-div 7) 16) 2)
+(test ((eval-subst 1 8) 101) 808)
+(test ((eval-subst 0 8) 0) 8)
+(test ((eval-oct) 123) 173)
+(test ((eval-oct) 173) 255)
+(test ((eval-bksp) 26) 2)
+(test ((eval-bksp) 2) 0)
+(test ((eval-bksp) 0) 0)
 
 (define (eval-all state buttons)
-  (foldl eval-button state buttons)
+  (foldl (lambda (button state) (button state)) state buttons)
 )
 
-(define (part1 buttons)
-  (foldl
-    +
-    0
-    (remove-duplicates
-      (map
-        (lambda (bs) (parse-number (eval-all "0" bs)))
-        ; (lambda (bs) (eval-all "0" bs))
-        (append
-          (for*/list ([a buttons]) (list a))
-          (for*/list ([a buttons] [b buttons]) (list a b))
-          (for*/list ([a buttons] [b buttons] [c buttons]) (list a b c))
+(define (reachable-states start-state max-state buttons known-states)
+  (if (and (<= 0 start-state) (<= start-state max-state) (not (set-member? known-states start-state)))
+      (foldl
+        (lambda (button acc-states)
+          (reachable-states (button start-state) max-state buttons acc-states)
         )
+        (set-add known-states start-state)
+        buttons
+      )
+      known-states
+  )
+)
+
+(define (sum list)
+  (foldl + 0 list)
+)
+
+(define (parse-button str)
+  (match str
+    ["[bksp]" (eval-bksp)]
+    ["[oct]" (eval-oct)]
+    [(regexp #rx"^\\[([0-9]+)->([0-9]+)\\]$" (list _ x y)) (eval-subst (string->number x) (string->number y))]
+    [(regexp #rx"^\\[/([0-9]+)\\]$" (list _ x)) (eval-div (string->number x))]
+    [(regexp #rx"^\\[\\*([0-9]+)\\]$" (list _ x)) (eval-mul (string->number x))]
+    [(regexp #rx"^\\[([0-9]+)\\]$" (list _ x)) (eval-concat (string->number x))]
+  )
+)
+
+(define input
+  (map parse-button (string-split (file->string "input/05.txt")))
+)
+
+(display "Part 1: ")
+(sum
+  (remove-duplicates
+    (map
+      (lambda (bs) (eval-all 0 bs))
+      (append
+        (for*/list ([a input]) (list a))
+        (for*/list ([a input] [b input]) (list a b))
+        (for*/list ([a input] [b input] [c input]) (list a b c))
       )
     )
   )
 )
 
-(define (test actual expected)
-  (unless (string=? actual expected)
-    (error 'assert (string-append "expected " actual " to be " expected))
+(display "Part 2: ")
+(sum
+  ; 43193834 too low
+  (set->list
+    (reachable-states 0 9999 input (set))
   )
 )
-
-(test (eval-concat "0" "1") "1")
-(test (eval-concat "3" "3") "33")
-(test (eval-mul "0" "11") "0")
-(test (eval-mul "123" "11") "1353")
-(test (eval-div "118" "7") "16")
-(test (eval-div "16" "7") "2")
-(test (eval-subst "101" "1" "8") "808")
-(test (eval-subst "0" "0" "8") "8")
-(test (eval-oct "123") "173")
-(test (eval-oct "173") "255")
-(test (eval-bksp "26") "2")
-(test (eval-bksp "2") "0")
-(test (eval-bksp "0") "0")
-
-(part1 (parse-input))
