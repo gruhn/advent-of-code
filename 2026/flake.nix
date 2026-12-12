@@ -29,6 +29,7 @@
             leanPackages.batteries
             leanPackages.lean4
             racket
+            gleam
           ];
         };
 
@@ -72,6 +73,15 @@
               pkgs.racket
             ];
             script = "time racket src/day05.rkt";
+          };
+
+          day06 = mkApp {
+            name = "day06";
+            runtimeInputs = [
+              pkgs.beam29Packages.erlang
+              pkgs.gleam
+            ];
+            script = "time gleam run -m day06";
           };
 
         };
